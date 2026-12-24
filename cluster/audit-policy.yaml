@@ -1,0 +1,39 @@
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages:
+  - "RequestReceived"
+rules:
+  # Never log Secret request/response bodies to avoid leaking base64 secret values into audit logs!
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["secrets", "configmaps"]
+      - group: "rbac.authorization.k8s.io"
+        resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+      - group: "networking.k8s.io"
+        resources: ["networkpolicies"]
+
+  # Track interactive access and token generation (high-value security events)
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["pods/exec", "pods/attach", "pods/portforward", "serviceaccounts/token"]
+
+  # Capture RBAC-related auth decisions for Forbidden (403) investigation
+  - level: Metadata
+    verbs: ["create", "update", "patch", "delete", "deletecollection", "get", "list", "watch"]
+    namespaces: ["app", "vault"]
+
+  # Drop noisy system reads from audit log to keep disk/CPU overhead low in lab
+  - level: None
+    users: ["system:kube-proxy"]
+    verbs: ["watch"]
+  - level: None
+    userGroups: ["system:nodes"]
+    verbs: ["get", "list", "watch"]
+  - level: None
+    nonResourceURLs: ["/healthz*", "/readyz*", "/livez*", "/version", "/metrics"]
+
+  # Catch-all baseline metadata for remaining mutations
+  - level: Metadata
+    verbs: ["create", "update", "patch", "delete", "deletecollection"]

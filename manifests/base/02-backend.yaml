@@ -1,0 +1,255 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-vault-agent-config
+  namespace: app
+data:
+  agent-init.hcl: |
+    exit_after_auth = true
+    pid_file = "/tmp/pidfile"
+
+    vault {
+      address = "http://vault.vault.svc.cluster.local:8200"
+    }
+
+    auto_auth {
+      method "kubernetes" {
+        mount_path = "auth/kubernetes"
+        config = {
+          role       = "backend-role"
+          token_path = "/var/run/secrets/vault-token/token"
+        }
+      }
+      sink "file" {
+        config = {
+          path = "/tmp/.vault-token"
+          mode = 0600
+        }
+      }
+    }
+
+    template {
+      destination = "/vault/secrets/db_user"
+      perms       = "0440"
+      contents    = "{{ with secret \"secret/data/app/backend\" }}{{ .Data.data.db_user }}{{ end }}"
+    }
+
+    template {
+      destination = "/vault/secrets/db_password"
+      perms       = "0440"
+      contents    = "{{ with secret \"secret/data/app/backend\" }}{{ .Data.data.db_password }}{{ end }}"
+    }
+
+    template {
+      destination = "/vault/secrets/api_key"
+      perms       = "0440"
+      contents    = "{{ with secret \"secret/data/app/backend\" }}{{ .Data.data.api_key }}{{ end }}"
+    }
+
+  agent-sidecar.hcl: |
+    pid_file = "/tmp/pidfile"
+
+    vault {
+      address = "http://vault.vault.svc.cluster.local:8200"
+    }
+
+    auto_auth {
+      method "kubernetes" {
+        mount_path = "auth/kubernetes"
+        config = {
+          role       = "backend-role"
+          token_path = "/var/run/secrets/vault-token/token"
+        }
+      }
+      sink "file" {
+        config = {
+          path = "/tmp/.vault-token"
+          mode = 0600
+        }
+      }
+    }
+
+    template_config {
+      static_secret_render_interval = "15s"
+    }
+
+    template {
+      destination = "/vault/secrets/db_user"
+      perms       = "0440"
+      contents    = "{{ with secret \"secret/data/app/backend\" }}{{ .Data.data.db_user }}{{ end }}"
+    }
+
+    template {
+      destination = "/vault/secrets/db_password"
+      perms       = "0440"
+      contents    = "{{ with secret \"secret/data/app/backend\" }}{{ .Data.data.db_password }}{{ end }}"
+    }
+
+    template {
+      destination = "/vault/secrets/api_key"
+      perms       = "0440"
+      contents    = "{{ with secret \"secret/data/app/backend\" }}{{ .Data.data.api_key }}{{ end }}"
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: app
+  labels:
+    app.kubernetes.io/name: backend
+    tier: backend
+    vault-access: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backend
+      tier: backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backend
+        tier: backend
+        vault-access: "true"
+    spec:
+      serviceAccountName: backend-sa
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: vault-agent-init
+          image: hashicorp/vault:1.18.4
+          imagePullPolicy: IfNotPresent
+          command: ["vault", "agent", "-config=/vault/config/agent-init.hcl"]
+          env:
+            - name: HOME
+              value: "/tmp"
+          securityContext:
+            runAsUser: 100
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: agent-config
+              mountPath: /vault/config
+              readOnly: true
+            - name: vault-token
+              mountPath: /var/run/secrets/vault-token
+              readOnly: true
+            - name: vault-secrets
+              mountPath: /vault/secrets
+            - name: tmp-init
+              mountPath: /tmp
+      containers:
+        - name: backend
+          image: k8s-sec-lab/backend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: SECRET_DIR
+              value: "/vault/secrets"
+            - name: DB_HOST
+              value: "postgres.app.svc.cluster.local"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "appdb"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 160Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: vault-secrets
+              mountPath: /vault/secrets
+              readOnly: true
+            - name: tmp-app
+              mountPath: /tmp
+        - name: vault-agent
+          image: hashicorp/vault:1.18.4
+          imagePullPolicy: IfNotPresent
+          command: ["vault", "agent", "-config=/vault/config/agent-sidecar.hcl"]
+          env:
+            - name: HOME
+              value: "/tmp"
+          securityContext:
+            runAsUser: 100
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: agent-config
+              mountPath: /vault/config
+              readOnly: true
+            - name: vault-token
+              mountPath: /var/run/secrets/vault-token
+              readOnly: true
+            - name: vault-secrets
+              mountPath: /vault/secrets
+            - name: tmp-sidecar
+              mountPath: /tmp
+      volumes:
+        - name: agent-config
+          configMap:
+            name: backend-vault-agent-config
+        - name: vault-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 600
+                  audience: vault
+        - name: vault-secrets
+          emptyDir:
+            medium: Memory
+        - name: tmp-init
+          emptyDir: {}
+        - name: tmp-sidecar
+          emptyDir: {}
+        - name: tmp-app
+          emptyDir: {}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K8s Security & Secrets Lab</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.25rem; margin-top: 1rem; }
+    .muted { color: #94a3b8; font-size: 0.9rem; }
+    .ok { color: #4ade80; font-weight: 600; }
+    .err { color: #f87171; font-weight: 600; }
+    input, button { padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; }
+    button { background: #2563eb; border-color: #2563eb; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    ul { padding-left: 1.25rem; }
+    pre { background: #0f172a; padding: 0.75rem; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>Kubernetes Security &amp; Secrets Management Platform</h1>
+  <p class="muted">Zero-Trust 3-Tier Lab: Frontend &rarr; Backend &rarr; PostgreSQL (Credentials via HashiCorp Vault)</p>
+
+  <section class="card">
+    <h2>System Status</h2>
+    <button id="refreshStatusBtn" type="button">Check Status</button>
+    <pre id="statusOutput">Click "Check Status" to query /api/status...</pre>
+  </section>
+
+  <section class="card">
+    <h2>Database Items (Backend &rarr; PostgreSQL)</h2>
+    <form id="itemForm">
+      <input id="itemName" type="text" placeholder="Enter item name (e.g. policy-check)" required maxlength="100">
+      <button type="submit">Add Item</button>
+    </form>
+    <p id="itemMsg" class="muted"></p>
+    <ul id="itemsList"></ul>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

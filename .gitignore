@@ -1,0 +1,30 @@
+# Secrets, keys, certificates, and kubeconfigs — NEVER commit these
+*.kubeconfig
+kubeconfig*
+*.key
+*.pem
+*.crt
+*.csr
+*.env
+.env.*
+unseal-keys*
+vault-init*
+root-token*
+*secret-values*
+
+# Runtime cluster audit logs
+cluster/audit-logs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

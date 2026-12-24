@@ -1,0 +1,66 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: namespace-admin-binding
+  namespace: app
+subjects:
+  - kind: ServiceAccount
+    name: ns-admin-sa
+    namespace: app
+  - kind: User
+    name: lab-admin
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: namespace-admin
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: developer-binding
+  namespace: app
+subjects:
+  - kind: ServiceAccount
+    name: developer-sa
+    namespace: app
+  - kind: User
+    name: lab-developer
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: developer
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: readonly-auditor-binding
+  namespace: app
+subjects:
+  - kind: ServiceAccount
+    name: auditor-sa
+    namespace: app
+  - kind: User
+    name: lab-auditor
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: readonly-auditor
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: readonly-cluster-auditor-binding
+subjects:
+  - kind: ServiceAccount
+    name: auditor-sa
+    namespace: app
+  - kind: User
+    name: lab-auditor
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: readonly-cluster-auditor
+  apiGroup: rbac.authorization.k8s.io
