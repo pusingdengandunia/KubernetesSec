@@ -56,6 +56,10 @@ pytest tests/test_01_static_hygiene.py -v
 
 # 7. Jalankan seluruh automated security test suite
 pytest tests/ -v
+
+# Jalankan otomasi keseluruhan
+cd <root project>
+.\run-all.ps1
 ```
 
 ## Dokumentasi
