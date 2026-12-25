@@ -26,8 +26,8 @@ def test_backend_vault_secrets_rendered_to_tmpfs(require_cluster: None) -> None:
 
 
 def test_frontend_sa_rejected_by_vault(require_cluster: None) -> None:
-    # Mint a short-lived token for frontend-sa with audience=vault and attempt Vault login
-    tok_res = kubectl("create", "token", "frontend-sa", "-n", APP_NS, "--audience=vault", "--duration=5m", timeout=15)
+    # Mint a short-lived token for frontend-sa with audience=vault (K8s minimum TokenRequest duration is 10m)
+    tok_res = kubectl("create", "token", "frontend-sa", "-n", APP_NS, "--audience=vault", "--duration=10m", timeout=15)
     assert tok_res.returncode == 0, tok_res.stderr
     jwt = tok_res.stdout.strip()
 

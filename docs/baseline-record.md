@@ -25,11 +25,11 @@ Dokumen ini menjadi titik acuan (*snapshot baseline*) sebelum masuk ke Stage 3 (
 
 | Kategori Test | Status | Evidence |
 | :--- | :--- | :--- |
-| Offline Static Hygiene (`test_01_static_hygiene.py`) | **Lihat [static-validation.md](test-evidence/static-validation.md)** | Akan diisi setelah eksekusi `pytest` |
-| Live Cluster & CNI (`test_02_network_policies.py`) | **PENDING (Docker Desktop stopped)** | Membutuhkan Docker Desktop aktif + `01` s/d `05` scripts |
-| Live RBAC Matrix (`test_03_rbac.py`) | **PENDING (Docker Desktop stopped)** | Membutuhkan cluster aktif |
-| Live Vault Secrets & Audit (`test_04_secrets_vault.py`) | **PENDING (Docker Desktop stopped)** | Membutuhkan cluster + Vault bootstrapped |
-| Live E2E & Log Redaction (`test_05_app_e2e.py`) | **PENDING (Docker Desktop stopped)** | Membutuhkan seluruh stack berjalan |
+| Offline Static Hygiene (`test_01_static_hygiene.py`) | **9/9 PASSED** | [static-validation.md](test-evidence/static-validation.md) |
+| Live Cluster & CNI (`test_02_network_policies.py`) | **9/9 PASSED** | [live-baseline-validation.md](test-evidence/live-baseline-validation.md) |
+| Live RBAC Matrix (`test_03_rbac.py`) | **21/21 PASSED** | [live-baseline-validation.md](test-evidence/live-baseline-validation.md) |
+| Live Vault Secrets & Audit (`test_04_secrets_vault.py`) | **5/5 PASSED** | [live-baseline-validation.md](test-evidence/live-baseline-validation.md) |
+| Live E2E & Log Redaction (`test_05_app_e2e.py`) | **4/4 PASSED** | [live-baseline-validation.md](test-evidence/live-baseline-validation.md) |
 
 ## Known Limitations / Backlog Optimasi Stage 4
 

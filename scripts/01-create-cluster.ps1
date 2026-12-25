@@ -13,7 +13,7 @@ if ($LASTEXITCODE -ne 0) {
 New-Item -ItemType Directory -Force -Path $AuditDir | Out-Null
 
 Write-Host "[2/5] Creating kind cluster 'k8s-sec-lab' (disableDefaultCNI=true + API Audit Logging)..." -ForegroundColor Cyan
-$existing = kind get clusters 2>$null
+$existing = @(cmd /c "kind get clusters 2>nul") | ForEach-Object { $_.Trim() } | Where-Object { $_ }
 if ($existing -contains "k8s-sec-lab") {
     Write-Host "Cluster 'k8s-sec-lab' already exists. Skipping creation." -ForegroundColor Yellow
 } else {
